@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<maintainer type="person">
+		<email>25772781+nvaert1986@users.noreply.github.com</email>
+	</maintainer>
+	<longdescription lang="en">
+		Claude Desktop, Anthropic's Electron desktop application for
+		Claude.ai: chat, Claude Code sessions, MCP desktop extensions and
+		Cowork. Repackaged from the official .deb in Anthropic's signed APT
+		repository; there is no source to build from.
+	</longdescription>
+	<use>
+		<flag name="cowork">
+			Pull in <pkg>app-emulation/qemu</pkg>, <pkg>app-emulation/virtiofsd</pkg>
+			and OVMF firmware, and link the firmware where the app looks for it,
+			so Cowork can run its agent in a local KVM virtual machine
+		</flag>
+	</use>
+	<upstream>
+		<doc>https://support.claude.com/</doc>
+	</upstream>
+</pkgmetadata>
