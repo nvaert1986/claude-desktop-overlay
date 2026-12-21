@@ -16,7 +16,7 @@ claude-desktop-overlay/
 ├── metadata/layout.conf
 ├── profiles/{repo_name,categories}
 └── app-misc/claude-desktop/
-    ├── claude-desktop-5.1231.2.ebuild
+    ├── claude-desktop-19.39161.4.ebuild
     └── metadata.xml · Manifest
 ```
 
@@ -123,12 +123,20 @@ curl -fsS "$REPO/dists/stable/main/binary-amd64/Packages" |
 
 Before bumping, verify the chain of trust and re-check the packaging:
 
-1. `InRelease` is signed by *Anthropic Claude Code Release Signing*,
+1. `Release` is signed by *Anthropic Claude Code Release Signing*,
    fingerprint `31DD DE24 DDFA B679 F42D 7BD2 BAA9 29FF 1A7E CACE` (the key
    is embedded in the deb's `postinst`). Check it with
-   `gpgv --keyring <dearmored key> InRelease`, then check that the
-   `Packages` SHA256 matches `InRelease` and the deb's SHA256 matches
+   `gpgv --keyring <dearmored key> Release.gpg Release`, then check that the
+   `Packages` SHA256 matches `Release` and the deb's SHA256 matches
    `Packages`, for amd64 and arm64.
+
+   Use `Release` + `Release.gpg`, not `InRelease`. Since at least the
+   19.39161.4 publication (2026-12-19), gpg reports a BAD signature on
+   `InRelease`. Its signature block is a binary signature (sigclass `0x00`)
+   over the `Release` text without its final newline. It verifies as a
+   detached signature over exactly that, but a clearsigned file needs a
+   canonical-text signature (`0x01`). The cleartext is identical to
+   `Release`, so the chain is intact; check that it still is.
 2. Diff the new deb's `control`, `postinst` and `postrm` against the
    previous one: new `Depends`/`Recommends`, new files copied out of
    `resources/`, a `resources/bin/ccd` launcher (the ebuild links

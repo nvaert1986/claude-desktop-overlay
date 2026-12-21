@@ -4,7 +4,7 @@
 EAPI=8
 
 # The Chromium locale paks shipped in usr/lib/claude-desktop/locales/ of
-# the 5.1231.2 deb (en-US is always kept by chromium_remove_language_paks).
+# the 19.39161.4 deb (en-US is always kept by chromium_remove_language_paks).
 CHROMIUM_LANGS="af am ar bg bn ca cs da de el en-GB es es-419 et fa fi fil fr
 	gu he hi hr hu id it ja kn ko lt lv ml mr ms nb nl pl pt-BR pt-PT ro ru sk
 	sl sr sv sw ta te th tr uk ur vi zh-CN zh-TW"
@@ -12,11 +12,12 @@ CHROMIUM_LANGS="af am ar bg bn ca cs da de el en-GB es es-419 et fa fi fil fr
 inherit chromium-2 linux-info optfeature unpacker xdg
 
 # Anthropic publishes Claude Desktop for Linux only as .deb/.rpm through its
-# own signed APT/YUM repositories. The APT pool keeps every release (68
-# versions at 5.1231.2), so the pool path is stable and versioned. The
-# dists/stable/InRelease file is signed with the key embedded in the deb's
-# postinst (fingerprint 31DD DE24 DDFA B679 F42D 7BD2 BAA9 29FF 1A7E CACE);
-# the README describes how to verify a new version against it before bumping.
+# own signed APT/YUM repositories. The APT pool keeps every release (82
+# versions at 19.39161.4), so the pool path is stable and versioned. The
+# dists/stable/Release file is signed (Release.gpg) with the key embedded in
+# the deb's postinst (fingerprint 31DD DE24 DDFA B679 F42D 7BD2 BAA9 29FF 1A7E
+# CACE); the README describes how to verify a new version against it before
+# bumping.
 BASE_URI="https://downloads.claude.ai/claude-desktop/apt/stable/pool/main/c/${PN}"
 
 DESCRIPTION="Desktop application for Claude.ai"
@@ -175,10 +176,13 @@ src_install() {
 	# search provider's D-Bus service and the ccd link target hardcode it.
 	# cp instead of doins -r, which would drop the exec bits of the ELF
 	# helpers under resources/. The deb's usr/bin symlink is redone by dosym.
+	# resources/hidden-gpu-drivers/ holds one-line text files named after GPU
+	# drivers, not libraries: the app points the loader at them to keep those
+	# drivers from loading while hardware acceleration is off.
 	mkdir -p "${ED}"/usr || die
 	cp -r usr/lib "${ED}"/usr/ || die
 	insinto /usr/share
-	doins -r usr/share/{applications,icons}
+	doins -r usr/share/{applications,icons,pixmaps}
 
 	# Electron's SUID sandbox helper, used only when unprivileged user
 	# namespaces are unavailable. Upstream ships it 4755; 4711 like ::gentoo's
@@ -197,7 +201,7 @@ src_install() {
 	doins usr/lib/${PN}/resources/linux-mime/com.anthropic.Claude.xml
 
 	# postinst links /usr/bin/ccd (the terminal launcher) only when the build
-	# ships resources/bin/ccd; 5.1231.2 does not, but later builds may.
+	# ships resources/bin/ccd; 19.39161.4 does not, but later builds may.
 	if [[ -x usr/lib/${PN}/resources/bin/ccd ]]; then
 		dosym -r ${dir}/resources/bin/ccd /usr/bin/ccd
 	fi
