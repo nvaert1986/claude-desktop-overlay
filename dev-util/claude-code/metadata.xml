@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<maintainer type="person">
+		<email>25772781+nvaert1986@users.noreply.github.com</email>
+	</maintainer>
+	<longdescription lang="en">
+		Claude Code, Anthropic's agentic coding tool for the terminal. A
+		version bump of the ::gentoo ebuild for releases that are not in
+		::gentoo yet; the prebuilt native binary comes from Anthropic's
+		release bucket. There is no source to build from.
+	</longdescription>
+	<upstream>
+		<doc>https://code.claude.com/docs/en/overview</doc>
+		<remote-id type="github">anthropics/claude-code</remote-id>
+	</upstream>
+</pkgmetadata>

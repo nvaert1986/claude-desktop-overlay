@@ -5,9 +5,14 @@ Anthropic's desktop application for Claude.ai, for Gentoo Linux. Anthropic
 publishes the Linux build only as `.deb`/`.rpm` from its own signed
 repositories; this overlay repackages the `.deb`.
 
+It also carries newer releases of [Claude Code](https://code.claude.com/docs/en/overview)
+than `::gentoo` has. That ebuild is a version bump of `::gentoo`'s
+`dev-util/claude-code`, with the same files and settings.
+
 | Package | Source | Installs | Notes |
 |---|---|---|---|
 | `app-misc/claude-desktop` | Official `.deb` from Anthropic's APT pool (amd64, arm64) | `/usr/lib/claude-desktop`, `/usr/bin/claude-desktop`, desktop entry, icons, MIME types | Prebuilt Electron app, proprietary (`all-rights-reserved`) |
+| `dev-util/claude-code` | Native binary from Anthropic's release bucket (amd64, arm64; glibc, musl) | `/opt/bin/claude`, `/etc/claude-code/managed-settings.json` | Prebuilt, proprietary (`all-rights-reserved`); same as `::gentoo`'s ebuild |
 
 ## Layout
 
@@ -15,8 +20,12 @@ repositories; this overlay repackages the `.deb`.
 claude-desktop-overlay/
 ├── metadata/layout.conf
 ├── profiles/{repo_name,categories}
-└── app-misc/claude-desktop/
-    ├── claude-desktop-19.39161.4.ebuild
+├── app-misc/claude-desktop/
+│   ├── claude-desktop-19.39161.7.ebuild
+│   └── metadata.xml · Manifest
+└── dev-util/claude-code/
+    ├── claude-code-2.1.355.ebuild
+    ├── files/managed-settings-native.json
     └── metadata.xml · Manifest
 ```
 
@@ -55,6 +64,37 @@ emerge -av app-misc/claude-desktop
 ```
 
 Use `~arm64` instead of `~amd64` on arm64.
+
+## Installing claude-code
+
+`::gentoo` has `dev-util/claude-code` too, usually a few releases behind.
+Portage always picks the highest version it is allowed to install,
+whichever repository it comes from:
+
+- The overlay's version is newer: the overlay's ebuild is installed.
+- `::gentoo` later gets a newer version: `emerge -u` moves to it, and the
+  overlay's ebuild stops mattering until the overlay is bumped again.
+- Both have the same version: the overlay's ebuild wins, because the
+  overlay's `priority = 50` is higher than `::gentoo`'s.
+
+Both ebuilds install the same two files, so switching between them is
+seamless. The overlay's ebuild is keyworded `~amd64`/`~arm64`. To accept
+the testing keyword only for this overlay's copy (not for `::gentoo`'s
+testing versions):
+
+```bash
+echo 'dev-util/claude-code::claude-desktop-overlay ~amd64' >> /etc/portage/package.accept_keywords/claude-desktop-overlay
+echo 'dev-util/claude-code all-rights-reserved' >> /etc/portage/package.license/claude-desktop
+emerge -av dev-util/claude-code
+```
+
+To stay on `::gentoo` only, mask the overlay's copy instead:
+`echo 'dev-util/claude-code::claude-desktop-overlay' >> /etc/portage/package.mask/claude-code`.
+
+The installed `managed-settings.json` turns off Claude Code's self-updater
+(updates come from Portage) and makes it use the system certificate store.
+If `emerge` says it needs updating, run `dispatch-conf` or `etc-update`
+before starting `claude`.
 
 ## USE flags
 
@@ -104,10 +144,12 @@ echo 'app-misc/claude-desktop cowork' >> /etc/portage/package.use/claude-desktop
 
 ```bash
 emaint sync -r claude-desktop-overlay
-emerge -avu app-misc/claude-desktop
+emerge -avu app-misc/claude-desktop dev-util/claude-code
 ```
 
 ## Bumping the version
+
+### claude-desktop
 
 New versions come from Anthropic's APT repository. Its `Packages` index
 lists every release in the pool; the newest is the highest `Version:`. This
@@ -130,9 +172,9 @@ Before bumping, verify the chain of trust and re-check the packaging:
    `Packages` SHA256 matches `Release` and the deb's SHA256 matches
    `Packages`, for amd64 and arm64.
 
-   Use `Release` + `Release.gpg`, not `InRelease`. Since at least the
-   19.39161.4 publication (2026-12-19), gpg reports a BAD signature on
-   `InRelease`. Its signature block is a binary signature (sigclass `0x00`)
+   Use `Release` + `Release.gpg`, not `InRelease`. Since at least
+   2026-12-19 (and still for the 19.39161.7 publication on 2026-12-21),
+   gpg reports a BAD signature on `InRelease`. Its signature block is a binary signature (sigclass `0x00`)
    over the `Release` text without its final newline. It verifies as a
    detached signature over exactly that, but a clearsigned file needs a
    canonical-text signature (`0x01`). The cleartext is identical to
@@ -149,4 +191,38 @@ Before bumping, verify the chain of trust and re-check the packaging:
 cd app-misc/claude-desktop
 git mv claude-desktop-<old>.ebuild claude-desktop-<new>.ebuild
 ebuild claude-desktop-<new>.ebuild manifest
+```
+
+### claude-code
+
+Anthropic's release bucket names the newest release in `latest` (the
+default update channel) and a slower channel in `stable`. Each release
+has a `manifest.json` with the SHA256 and size of every platform binary,
+signed with the same key as the APT repository above:
+
+```bash
+B=https://downloads.claude.ai/claude-code-releases
+V=$(curl -fsS $B/latest)
+curl -fsSO $B/$V/manifest.json -O $B/$V/manifest.json.sig
+gpgv --keyring <dearmored key> manifest.json.sig manifest.json
+```
+
+Then:
+
+1. Check the four Linux binaries (`linux-x64`, `linux-x64-musl`,
+   `linux-arm64`, `linux-arm64-musl`) against the SHA256 and size in
+   `manifest.json`.
+2. Compare the `::gentoo` ebuild with ours. Take over any change in its
+   phases, dependencies or `files/managed-settings-native.json` (keep that
+   file byte-identical to `::gentoo`'s).
+3. Re-check `DT_NEEDED` and the newest `GLIBC_` symbol version of the
+   binaries, and that the binary still knows the settings in
+   `managed-settings-native.json` (`DISABLE_AUTOUPDATER`,
+   `DISABLE_INSTALLATION_CHECKS`, `CLAUDE_CODE_CERT_STORE`, `installMethod`).
+4. Drop the overlay's ebuild once `::gentoo` has caught up with it.
+
+```bash
+cd dev-util/claude-code
+git mv claude-code-<old>.ebuild claude-code-<new>.ebuild
+ebuild claude-code-<new>.ebuild manifest
 ```
